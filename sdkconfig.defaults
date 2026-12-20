@@ -1,0 +1,116 @@
+# --- 目标芯片 ---
+CONFIG_IDF_TARGET="esp32c3"
+# 注:ESP32-C3 无 PSRAM,故不设 CONFIG_SPIRAM。
+
+# --- Flash ---
+# FoloToy AI Passport 当前产品/固件基线使用 8MB Flash。
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+# 固定 8MB 镜像头，关闭 detect，便于 idf.py merge-bin。
+CONFIG_ESPTOOLPY_HEADER_FLASHSIZE_UPDATE=n
+# 默认模板只保留 NVS、PHY data 和占用剩余空间的 factory app；用户可按需修改。
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+
+# --- 控制台:USB-Serial-JTAG(C3 原生 USB,GPIO18/19)---
+# 不用 UART0:其默认 TX=GPIO21 与本板背光引脚冲突。
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# --- LVGL ---
+CONFIG_LV_COLOR_DEPTH_16=y
+# 20 ms display refresh period targets up to 50 FPS when rendering and SPI
+# transfer complete within the same budget.
+CONFIG_LV_DEF_REFR_PERIOD=20
+CONFIG_LV_FONT_MONTSERRAT_14=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+# LVGL 内置 malloc 池大小(KB)。它是独立静态区、不与系统堆共享,配大了会白白占用 RAM。
+# 本 demo UI 简单,24KB 足够;若自建复杂界面出现绘制卡死/看门狗,调大此值。
+CONFIG_LV_MEM_SIZE_KILOBYTES=24
+
+# --- 系统 ---
+CONFIG_FREERTOS_HZ=1000
+# 帧率的上限由 CPU 决定:ESP32-C3 最高只有 160 MHz(Kconfig 里没有 240 MHz
+# 这个选项),而 TLS 是纯软件实现(没有 AES/SHA 外设)。实测 160 MHz 下加密
+# 接收上限约 480~575 KB/s,一帧 180x240 是 86 KB,折合约 4–5 fps。
+# 因此这里保持默认频率不动;要更高的帧率只能减少每帧字节数(见协议文档
+# "带宽预算"一节)或换用更省 CPU 的加密套件,而不是调频。
+
+# --- Bluetooth LE / NimBLE ---
+# ESP32-C3 仅支持 BLE；示例只启用单连接 peripheral 所需的最小 host 配置。
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_HOST_BASED_PRIVACY=n
+CONFIG_BT_NIMBLE_NVS_PERSIST=n
+
+# --- 手机背屏应用(phone-as-backscreen)追加配置 ---
+# 以下各项只服务于"设备当手机副屏"这个应用:HTTP/WebSocket 服务端、收帧路径的
+# 任务栈余量、无 PSRAM 板子上的 socket 与 lwIP 预算、以及看门狗策略。
+# 与上面的 BSP demo 配置同名项已在上面给出,这里不重复。
+
+# 系统事件任务默认 2304 B。Wi-Fi AP 启停、客户端断连都在这个任务里派发,链路回调
+# 会顺带触发一次整屏重画,给到 3072 B 留余量。
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=3072
+# 主任务默认 3584 B。app_main 跑按键主循环并间接调用页面绘制(每行 48 B 栈缓冲),
+# 6144 B 保证深调用链不踩栈。
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+# 实际用量 = 1 个 HTTP 监听 + 1 条 WebSocket 客户端 + ARP/DHCP/DNS 余量。默认 10 个
+# socket 每个都占 lwIP 内存,而本板只有 400 KB SRAM、没有 PSRAM。放到 12:页面上线后
+# 浏览器还会额外发起连通性探测/图标等短连接,8 个 socket 会撞上 ENFILE(accept 23),
+# 于是 httpd 的 LRU 把最旧的连接——往往正是实时画面的 WebSocket——踢掉,表现就是
+# "画面自己断了"再重连。
+CONFIG_LWIP_MAX_SOCKETS=12
+# 投屏是 162×288×2 = 93 KB 的连续二进制流,每 24 行一条 7776 B。实测加密吞吐上限
+# 约 480 KB/s(TLS 由 CPU 软件实现),3 张/秒只需 280 KB/s —— 8×MSS(11520)足够。
+# 曾把窗口放大到 16×MSS(23040)只多出约 40% 的裸吞吐,但每条连接多占一份 lwIP
+# 收发缓冲,三条连接就把空闲堆吃掉十几 KB,新握手直接分配失败。所以保持 8×MSS。
+CONFIG_LWIP_TCP_WND_DEFAULT=11520
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11520
+# SoftAP 的 AMPDU 乱序窗口默认 6 个缓冲(6×1440 ≈ 8.6 KB)。曾经放大到 16 想
+# 提高吞吐,实测无效(瓶颈是 mbedTLS 软件加解密),反而多占 Wi-Fi 缓冲,恢复默认。
+CONFIG_ESP_WIFI_RX_BA_WIN=6
+# lwIP 的 TCP 接收邮箱必须能同时装下窗口里的分段,否则邮箱满会丢包重传。
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=16
+# Wi-Fi 会乱序;乱序队列默认只允许 4 个 pbuf(5.7 KB),窗口放大后超出部分直接
+# 丢弃并触发重传,吞吐反而更低。
+CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS=8
+# 控制面是 JSON(hello / ack / state)。默认 23 B 的 ATT MTU 会把一条 state 拆成几次
+# notify,中间丢一条就是半截 JSON;256 B 足够一条消息一次发完。
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=256
+# 默认 512 B 放不下现代浏览器带 Cookie/UA 的请求头,请求会被直接 431 掉。
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+# 最长路由是 /ws?token=<16>&fps=10(不到 120 B);512 B 的缓冲在每个连接上都白占
+# RAM,留 256 既够用又给以后加子路径留余量。
+CONFIG_HTTPD_MAX_URI_LEN=256
+# WebSocket 是本应用唯一的帧通道(投屏条带 + 控制面),不开这个选项连不上。
+CONFIG_HTTPD_WS_SUPPORT=y
+# 手机浏览器的 getUserMedia 只在安全上下文可用;SoftAP 内网没有域名证书,
+# 这里用自签名 ECDSA 证书起 HTTPS/WSS。TLS 握手缓冲在无 PSRAM 的 C3 上很紧,
+# 若启动失败 link_ws 会自动回退 HTTP(相机退化为系统拍照)。
+CONFIG_ESP_HTTPS_SERVER_ENABLE=y
+# 上行不只是 HTTP 请求和小的控制 JSON:投屏的二进制条带也是浏览器发来的
+# TLS 记录。一条 20 行条带 = 8 B 帧头 + 240x20x2 B 载荷 = 9608 B,浏览器把它
+# 放在一个 TLS 记录里一次发完;输入缓冲若是 4 KB,mbedTLS 收不下这条记录,
+# 帧流会在这里错位(实测 4 KB 以下正常、6 KB 以上必断),表现为 WebSocket 无故关闭。
+# 8192 够装一条 162x24 帧(7800 B + 记录开销):C3 的空闲堆只有 80 KB,
+# 每个 TLS 会话按 16 KB 输入缓冲算就是 20 KB,三条连接就顶到天花板,
+# 掉线残留的那条会让新握手直接 MBEDTLS_ERR_SSL_ALLOC_FAILED。输入降到 8 KB 后
+# 每条会话省 8 KB,三条连接仍留得下余量。输出仍是 2 KB(设备只回
+# 几十字节的 state/ack),两者由 ASYMMETRIC_CONTENT_LEN 分开配置。
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=16384
+CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=2048
+# 10 s:投屏路径上有 SPI 写整条带 + WS 收发,默认 5 s 在弱网重传时偏紧。
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
+# 看门狗触发只打印被阻塞的任务列表,不 panic 复位:一次误触发重启会让用户以为设备
+# 坏了,留日志更好排查。
+CONFIG_ESP_TASK_WDT_PANIC=n
+# 默认 INFO:串口只输出启动、连接、错误,不刷屏(115200 下刷屏会拖慢渲染路径)。
+CONFIG_LOG_DEFAULT_LEVEL=3
+# 上限放到 DEBUG:真机上可以 esp_log_level_set("backscreen", ESP_LOG_DEBUG) 临时
+# 打开细节,而不必为了看一条日志重新编译烧录。
+CONFIG_LOG_MAXIMUM_LEVEL=4

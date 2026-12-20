@@ -1,0 +1,17 @@
+{
+  "t": "hello",
+  "v": 1,
+  "proto": "passport-backscreen/1",
+  "device_id": "FoloPassport-A1",
+  "fw_ver": "0.1.0",
+  "token": "0123456789abcdef0123456789abcdef",
+  "caps": {
+    "w": 240,
+    "h": 320,
+    "formats": [
+      "h264"
+    ],
+    "max_payload": 16384,
+    "fps_max": 10
+  }
+}

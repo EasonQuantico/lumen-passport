@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "protocol": "passport-backscreen/frame",
+  "generated_by": "protocol/tools/gen_fixtures.py",
+  "wire": [
+    {
+      "id": "frame_band00_rgb565",
+      "file": "wire/frame_band00_rgb565.bin",
+      "expect": "OK",
+      "header": {
+        "ver": 1,
+        "type": 1,
+        "fmt": 1,
+        "w": 240,
+        "h": 320,
+        "y0": 0,
+        "rows": 20,
+        "payload_len": 9600,
+        "seq": 1,
+        "ts_ms": 1000
+      }
+    },
+    {
+      "id": "frame_band01_rgb565",
+      "file": "wire/frame_band01_rgb565.bin",
+      "expect": "OK",
+      "header": {
+        "ver": 1,
+        "type": 1,
+        "fmt": 1,
+        "w": 240,
+        "h": 320,
+        "y0": 20,
+        "rows": 20,
+        "payload_len": 9600,
+        "seq": 2,
+        "ts_ms": 1066
+      }
+    },
+    {
+      "id": "frame_tail_rgb565",
+      "file": "wire/frame_tail_rgb565.bin",
+      "expect": "OK",
+      "header": {
+        "ver": 1,
+        "type": 1,
+        "fmt": 1,
+        "w": 240,
+        "h": 320,
+        "y0": 318,
+        "rows": 2,
+        "payload_len": 960,
+        "seq": 3,
+        "ts_ms": 1132
+      }
+    },
+    {
+      "id": "frame_band_rle565",
+      "file": "wire/frame_band_rle565.bin",
+      "expect": "OK",
+      "header": {
+        "ver": 1,
+        "type": 1,
+        "fmt": "rle565",
+        "w": 240,
+        "h": 320,
+        "y0": 0,
+        "rows": 20,
+        "payload_len": 2400,
+        "seq": 4,
+        "ts_ms": 1200
+      }
+    },
+    {
+      "id": "err_magic",
+      "file": "wire/err_magic.bin",
+      "expect": "ERR_MAGIC"
+    },
+    {
+      "id": "err_ver",
+      "file": "wire/err_ver.bin",
+      "expect": "ERR_VER"
+    },
+    {
+      "id": "err_type",
+      "file": "wire/err_type.bin",
+      "expect": "ERR_TYPE"
+    },
+    {
+      "id": "err_fmt",
+      "file": "wire/err_fmt.bin",
+      "expect": "ERR_FMT"
+    },
+    {
+      "id": "err_len_truncated",
+      "file": "wire/err_len_truncated.bin",
+      "expect": "ERR_LEN"
+    },
+    {
+      "id": "err_len_declared",
+      "file": "wire/err_len_declared.bin",
+      "expect": "ERR_LEN"
+    },
+    {
+      "id": "err_len_header_only",
+      "file": "wire/err_len_header_only.bin",
+      "expect": "ERR_LEN"
+    },
+    {
+      "id": "err_bounds_rows",
+      "file": "wire/err_bounds_rows.bin",
+      "expect": "ERR_BOUNDS"
+    },
+    {
+      "id": "err_bounds_w",
+      "file": "wire/err_bounds_w.bin",
+      "expect": "ERR_BOUNDS"
+    },
+    {
+      "id": "err_oversize",
+      "file": "wire/err_oversize.bin",
+      "expect": "ERR_OVERSIZE"
+    }
+  ],
+  "ctrl": [
+    {
+      "id": "hello_ok",
+      "file": "ctrl/hello_ok.json",
+      "valid": true,
+      "note": ""
+    },
+    {
+      "id": "state_ok",
+      "file": "ctrl/state_ok.json",
+      "valid": true,
+      "note": ""
+    },
+    {
+      "id": "ack_ok",
+      "file": "ctrl/ack_ok.json",
+      "valid": true,
+      "note": ""
+    },
+    {
+      "id": "bye_ok",
+      "file": "ctrl/bye_ok.json",
+      "valid": true,
+      "note": ""
+    },
+    {
+      "id": "hello_extra_field",
+      "file": "ctrl/hello_extra_field.json",
+      "valid": true,
+      "note": "unknown fields are tolerated for forward compatibility"
+    },
+    {
+      "id": "hello_bad_ver",
+      "file": "ctrl/hello_bad_ver.json",
+      "valid": false,
+      "note": ""
+    },
+    {
+      "id": "hello_bad_token",
+      "file": "ctrl/hello_bad_token.json",
+      "valid": false,
+      "note": ""
+    },
+    {
+      "id": "hello_bad_caps",
+      "file": "ctrl/hello_bad_caps.json",
+      "valid": false,
+      "note": ""
+    },
+    {
+      "id": "ack_bad_code",
+      "file": "ctrl/ack_bad_code.json",
+      "valid": false,
+      "note": ""
+    },
+    {
+      "id": "state_missing_field",
+      "file": "ctrl/state_missing_field.json",
+      "valid": false,
+      "note": ""
+    },
+    {
+      "id": "bye_free_text_reason",
+      "file": "ctrl/bye_free_text_reason.json",
+      "valid": false,
+      "note": "free text would leak stack details; only the fixed enum is allowed"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "err_seq",
+      "expect": "ERR_SEQ",
+      "steps": [
+        {
+          "file": "wire/seq_first.bin",
+          "expect": "OK"
+        },
+        {
+          "file": "wire/seq_replay.bin",
+          "expect": "ERR_SEQ"
+        },
+        {
+          "file": "wire/seq_too_old.bin",
+          "expect": "ERR_SEQ"
+        }
+      ]
+    }
+  ]
+}

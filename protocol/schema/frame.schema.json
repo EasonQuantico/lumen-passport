@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:passport:protocol:v1:frame",
+  "title": "Back-screen frame — logical view of the 24-byte wire header",
+  "description": "This schema documents field meaning and limits for host tests and for the C / Dart consumers. It is NOT a JSON wire format: on the wire a frame is a 24-byte little-endian binary header (see wire.json) followed by payload_len bytes. Cross-field rules that JSON Schema cannot express are listed in 'crossFieldRules' and enforced by protocol/tests.",
+  "type": "object",
+  "required": ["ver", "type", "flags", "fmt", "w", "h", "y0", "rows", "payload_len", "seq", "ts_ms"],
+  "additionalProperties": true,
+  "properties": {
+    "magic": {
+      "const": [70, 80],
+      "description": "ASCII 'FP'; the two magic bytes are part of the header and are not exposed as a logical field by decoders."
+    },
+    "ver": { "const": 1, "description": "Protocol version. A mismatch is dropped with ERR_VER." },
+    "type": { "enum": [1, 2, 3, 4], "description": "1=frame 2=ctrl 3=ack 4=hello" },
+    "flags": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "description": "bit0=1 means the payload is RLE565-compressed (must agree with fmt=2)."
+    },
+    "fmt": { "enum": [1, 2], "description": "1=RGB565 little-endian raw, 2=RLE565" },
+    "w": { "type": "integer", "minimum": 1, "maximum": 240, "description": "Band width in pixels; the panel is 240 wide." },
+    "h": { "type": "integer", "minimum": 1, "maximum": 320, "description": "Panel height in rows; the panel is 320 tall." },
+    "y0": { "type": "integer", "minimum": 0, "maximum": 319, "description": "First row of this band." },
+    "rows": { "type": "integer", "minimum": 1, "maximum": 320, "description": "Number of rows in this band." },
+    "payload_len": { "type": "integer", "minimum": 0, "maximum": 16384, "description": "Payload byte count; must equal the bytes actually following the header." },
+    "seq": { "type": "integer", "minimum": 0, "maximum": 4294967295, "description": "Monotonic sequence number, deduplicated with a 32-entry sliding window." },
+    "ts_ms": { "type": "integer", "minimum": 0, "maximum": 4294967295, "description": "Sender-side monotonic milliseconds; wraps after 49.7 days." }
+  },
+  "crossFieldRules": [
+    "y0 + rows <= h",
+    "fmt=1 requires flags bit0 = 0 and payload_len == w * rows * 2",
+    "fmt=2 may keep flags bit0 = 1 and payload_len <= 16384",
+    "receiver validates in the order listed in wire.json:validation_order"
+  ]
+}

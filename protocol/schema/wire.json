@@ -1,0 +1,56 @@
+{
+  "name": "passport-backscreen/frame",
+  "version": 1,
+  "proto": "passport-backscreen/1",
+  "endianness": "little",
+  "magic": [70, 80],
+  "header_size": 24,
+  "max_payload": 16384,
+  "panel": { "w": 240, "h": 320, "bpp": 2, "fmt": "RGB565LE" },
+  "band_rows_default": 20,
+  "fields": [
+    { "name": "magic", "offset": 0, "size": 2, "kind": "bytes", "const": [70, 80] },
+    { "name": "ver", "offset": 2, "size": 1, "kind": "u8", "const": 1 },
+    {
+      "name": "type",
+      "offset": 3,
+      "size": 1,
+      "kind": "u8",
+      "enum": { "frame": 1, "ctrl": 2, "ack": 3, "hello": 4 }
+    },
+    { "name": "flags", "offset": 4, "size": 1, "kind": "u8", "bits": { "rle": 0 } },
+    {
+      "name": "fmt",
+      "offset": 5,
+      "size": 1,
+      "kind": "u8",
+      "enum": { "rgb565": 1, "rle565": 2 }
+    },
+    { "name": "w", "offset": 6, "size": 2, "kind": "u16", "min": 1, "max": 240 },
+    { "name": "h", "offset": 8, "size": 2, "kind": "u16", "min": 1, "max": 320 },
+    { "name": "y0", "offset": 10, "size": 2, "kind": "u16", "min": 0, "max": 319 },
+    { "name": "rows", "offset": 12, "size": 2, "kind": "u16", "min": 1, "max": 320 },
+    { "name": "payload_len", "offset": 14, "size": 2, "kind": "u16", "min": 0, "max": 16384 },
+    { "name": "seq", "offset": 16, "size": 4, "kind": "u32", "min": 0 },
+    { "name": "ts_ms", "offset": 20, "size": 4, "kind": "u32", "min": 0 }
+  ],
+  "validation_order": ["magic", "ver", "type", "payload_len", "fmt", "bounds", "oversize", "seq"],
+  "errors": {
+    "0": "OK",
+    "1": "ERR_MAGIC",
+    "2": "ERR_VER",
+    "3": "ERR_TYPE",
+    "4": "ERR_FMT",
+    "5": "ERR_LEN",
+    "6": "ERR_BOUNDS",
+    "7": "ERR_SEQ",
+    "8": "ERR_BUSY",
+    "9": "ERR_NO_SESSION",
+    "10": "ERR_LOW_BATTERY",
+    "11": "ERR_OVERSIZE",
+    "12": "ERR_INTERNAL"
+  },
+  "seq_window": { "size": 32 },
+  "heartbeat": { "interval_ms": 1000, "miss_limit": 3 },
+  "reconnect_backoff_ms": [250, 500, 1000, 2000, 4000, 5000]
+}

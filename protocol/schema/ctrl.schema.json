@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:passport:protocol:v1:ctrl",
+  "title": "Back-screen control-plane messages (JSON, WebSocket text frame, UTF-8)",
+  "description": "Control messages are JSON text frames; frames (pixels) are binary WebSocket messages described by wire.json. Unknown fields are tolerated for forward compatibility (additionalProperties=true); unknown 't' values and unknown enum members are rejected. Error codes are the shared table in wire.json:errors.",
+  "oneOf": [
+    { "$ref": "#/$defs/hello" },
+    { "$ref": "#/$defs/state" },
+    { "$ref": "#/$defs/ack" },
+    { "$ref": "#/$defs/bye" }
+  ],
+  "$defs": {
+    "errorCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12,
+      "description": "0=OK … 12=ERR_INTERNAL, verbatim from wire.json:errors"
+    },
+    "bandFormat": { "enum": ["rgb565", "rle565"] },
+    "hello": {
+      "type": "object",
+      "description": "Phone -> device session open. Must be the first text frame.",
+      "required": ["t", "v", "proto", "device_id", "fw_ver", "token", "caps"],
+      "additionalProperties": true,
+      "properties": {
+        "t": { "const": "hello" },
+        "v": { "const": 1 },
+        "proto": { "const": "passport-backscreen/1" },
+        "device_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{4,32}$" },
+        "fw_ver": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" },
+        "token": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{16,128}$" },
+        "caps": {
+          "type": "object",
+          "required": ["w", "h", "formats", "max_payload", "fps_max"],
+          "additionalProperties": false,
+          "properties": {
+            "w": { "const": 240 },
+            "h": { "const": 320 },
+            "formats": { "type": "array", "items": { "$ref": "#/$defs/bandFormat" }, "minItems": 1, "uniqueItems": true },
+            "max_payload": { "const": 16384 },
+            "fps_max": { "type": "integer", "minimum": 1, "maximum": 60 }
+          }
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "description": "Device -> phone heartbeat and statistics, nominally 1 Hz. Also carries DeviceState{id,fw_ver,battery,online}.",
+      "required": ["t", "id", "fw_ver", "online", "battery_pct", "fps", "dropped", "seq_last", "uptime_ms", "rssi_dbm"],
+      "additionalProperties": true,
+      "properties": {
+        "t": { "const": "state" },
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{4,32}$" },
+        "fw_ver": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" },
+        "online": { "type": "boolean" },
+        "battery_pct": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "fps": { "type": "number", "minimum": 0, "maximum": 60 },
+        "dropped": { "type": "integer", "minimum": 0 },
+        "seq_last": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "uptime_ms": { "type": "integer", "minimum": 0 },
+        "rssi_dbm": { "type": "integer", "minimum": -127, "maximum": 0 },
+        "last_error": { "$ref": "#/$defs/errorCode" }
+      }
+    },
+    "ack": {
+      "type": "object",
+      "description": "Device -> phone acknowledgement. Not sent per frame by default; see wire.json:heartbeat.",
+      "required": ["t", "seq", "code"],
+      "additionalProperties": true,
+      "properties": {
+        "t": { "const": "ack" },
+        "seq": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "code": { "$ref": "#/$defs/errorCode" }
+      }
+    },
+    "bye": {
+      "type": "object",
+      "description": "Either side closes the session. 'reason' is a fixed enum so no free text (and no stack traces) can leak.",
+      "required": ["t", "code", "reason"],
+      "additionalProperties": true,
+      "properties": {
+        "t": { "const": "bye" },
+        "code": { "$ref": "#/$defs/errorCode" },
+        "reason": { "enum": ["shutdown", "reboot", "fatal", "user"] }
+      }
+    }
+  }
+}

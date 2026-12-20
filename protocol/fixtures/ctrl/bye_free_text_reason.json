@@ -1,0 +1,5 @@
+{
+  "t": "bye",
+  "code": 9,
+  "reason": "panic at frame.c:88"
+}

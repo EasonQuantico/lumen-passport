@@ -1,0 +1,22 @@
+build/
+.tmp/
+20/
+24/
+__pycache__/
+.pytest_cache/
+*.pyc
+# Self-signed SoftAP TLS certificate/key are generated locally by
+# tools/backscreen/gen_https_cert.py at configure time. Never commit the key.
+components/link/certs/
+sdkconfig
+sdkconfig.old
+managed_components/
+.vscode/
+.idea/
+
+# Generated repository-local links; canonical skill sources live in skills/.
+/.agents/skills/passport-develop
+/.agents/skills/passport-setup
+/.agents/skills/passport-build
+/.agents/skills/passport-device-test
+/.agents/skills/passport-debug

@@ -1,0 +1,6 @@
+# Host-test build output (compiled fixtures, stamps, scratch files).
+.build/
+
+# Python/pytest caches.
+__pycache__/
+.pytest_cache/

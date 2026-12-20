@@ -1,0 +1,12 @@
+{
+  "t": "state",
+  "id": "FoloPassport-A1",
+  "fw_ver": "0.1.0",
+  "online": true,
+  "fps": 9.5,
+  "dropped": 3,
+  "seq_last": 418,
+  "uptime_ms": 1234567,
+  "rssi_dbm": -58,
+  "last_error": 0
+}
